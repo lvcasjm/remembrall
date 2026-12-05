@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO media (\n                title,\n                description,\n                completed_at,\n                category_id\n            )\n            VALUES (\n                ?,\n                ?,\n                ?,\n                ?\n            );\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "44c083c559aeed602e441baff3a2d8b3954f096b2e0701a4c0d18c3249ee85a7"
+}

@@ -17,7 +17,7 @@ ___
 
 ### Prereqs
 - Ensure rust installed including `cargo`
-- Create database file.
+- Have a SQLite database ready, or let Remembrall create one during setup.
 
 ### Building and Installing
 - `git clone {repo}` 
@@ -27,24 +27,52 @@ ___
 
 ## Usage
 
+Run without arguments for the interactive menu:
+
 ```sh
 remembrall
 ```
 
-### List
+### Media
+
 ```sh
-remembrall -l
+remembrall media list
+remembrall media create
+remembrall media delete [--id <ID>] [--yes]
 ```
 
-### Create
+`media create` assigns the entry to a category, and can create a new category
+inline. `media list` is ordered oldest first, with the most recent entry last.
+
+### Categories
+
 ```sh
-remembrall -c
+remembrall category list
+remembrall category create [--title <TITLE>] [--description <DESCRIPTION>]
+remembrall category update [--id <ID>] [--title <TITLE>] [--description <DESCRIPTION>]
+remembrall category delete [--id <ID>] [--yes]
 ```
+
+Any missing category details are prompted for:
+
+- `create` prompts for a title when `--title` is omitted; a missing
+  `--description` is stored as empty.
+- `update` runs interactively unless an id and at least one field are supplied.
+- `delete` selects interactively when `--id` is omitted, and always confirms
+  unless `--yes` is passed.
+
+Deleting a category is blocked while media still references it.
+
+On first run, categories for Movie, Game, Series and Book are seeded
+automatically.
 
 ### Setup
+
 ```sh
-remembrall -s
+remembrall setup
 ```
+
+The database schema is migrated automatically when the application starts.
 
 ## Notes
 

@@ -11,7 +11,10 @@ pub async fn run(
 ) -> anyhow::Result<()> {
     // Non-interactive path when an id and at least one field are supplied.
     if let (Some(id), true) = (id, title.is_some() || description.is_some()) {
-        update(id, title, description, pool).await?;
+        if !update(id, title, description, pool).await? {
+            anyhow::bail!("No category found with id {id}.");
+        }
+
         println!("Category updated.");
         return Ok(());
     }
@@ -40,7 +43,10 @@ pub async fn run(
     };
 
     let Some(category) = category else {
-        println!("No category found with id {id:?}.");
+        match id {
+            Some(id) => println!("No category found with id {id}."),
+            None => println!("No category selected."),
+        }
         return Ok(());
     };
 
@@ -70,7 +76,10 @@ pub async fn run(
         .id
         .ok_or_else(|| anyhow::anyhow!("Category is missing an id"))?;
 
-    update(id, Some(title), Some(description), pool).await?;
+    if !update(id, Some(title), Some(description), pool).await? {
+        anyhow::bail!("No category found with id {id}.");
+    }
+
     println!("Category updated.");
 
     Ok(())

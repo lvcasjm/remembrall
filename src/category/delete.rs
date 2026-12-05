@@ -46,10 +46,16 @@ pub async fn run(id: Option<i32>, yes: bool, pool: &SqlitePool) -> anyhow::Resul
         .await?;
 
     if media_count > 0 {
-        println!(
-            "Cannot delete '{}': {media_count} media item(s) still use it. Reassign them first.",
+        let message = format!(
+            "Cannot delete '{}': {media_count} media item(s) still use it. Delete those media items first.",
             category.title
         );
+
+        if yes {
+            return Err(anyhow::anyhow!(message));
+        }
+
+        println!("{message}");
         return Ok(());
     }
 

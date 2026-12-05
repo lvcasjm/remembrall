@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use chrono::{Local, NaiveDateTime, TimeZone, Utc};
 use comfy_table::{modifiers::UTF8_ROUND_CORNERS, presets::UTF8_FULL, *};
 use sqlx::sqlite::SqliteRow;
 use sqlx::{Row, SqlitePool};
@@ -40,11 +40,16 @@ pub async fn show_table(pool: &SqlitePool) -> anyhow::Result<()> {
         ]);
 
     for category in categories {
+        // SQLite's CURRENT_TIMESTAMP stores UTC; render it in the user's timezone.
+        let created_at = Utc
+            .from_utc_datetime(&category.created_at)
+            .with_timezone(&Local);
+
         table.add_row(vec![
             category.id.unwrap_or_default().to_string(),
             category.title,
             category.description,
-            category.created_at.format("%d/%m/%Y").to_string(),
+            created_at.format("%d/%m/%Y").to_string(),
         ]);
     }
 

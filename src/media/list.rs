@@ -60,6 +60,7 @@ pub async fn show_table(pool: &SqlitePool) -> anyhow::Result<()> {
         .apply_modifier(UTF8_ROUND_CORNERS)
         .set_content_arrangement(ContentArrangement::Dynamic)
         .set_header(vec![
+            Cell::new("ID").add_attribute(Attribute::Bold),
             Cell::new("Title").add_attribute(Attribute::Bold),
             Cell::new("Description").add_attribute(Attribute::Bold),
             Cell::new("Category").add_attribute(Attribute::Bold),
@@ -68,6 +69,7 @@ pub async fn show_table(pool: &SqlitePool) -> anyhow::Result<()> {
 
     for row in list {
         table.add_row(vec![
+            row.id.to_string(),
             row.title,
             row.description,
             row.category_title,

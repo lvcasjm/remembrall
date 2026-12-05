@@ -232,14 +232,22 @@ async fn refuses_to_delete_a_category_in_use() {
         .await
         .unwrap();
 
-    category::delete::run(Some(category_id), true, &pool)
-        .await
-        .unwrap();
+    let result = category::delete::run(Some(category_id), true, &pool).await;
 
+    assert!(result.is_err());
     assert!(category::list::list(&pool)
         .await
         .unwrap()
         .iter()
         .any(|category| category.id == Some(category_id)));
     assert_eq!(media::list::list(&pool).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn update_missing_category_returns_an_error() {
+    let pool = test_pool().await;
+
+    let result = category::update::run(Some(999), Some("Reading".to_string()), None, &pool).await;
+
+    assert!(result.is_err());
 }

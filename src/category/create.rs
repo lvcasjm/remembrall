@@ -1,4 +1,4 @@
-use chrono::Local;
+use chrono::Utc;
 use inquire::{Confirm, Text};
 use sqlx::SqlitePool;
 
@@ -14,7 +14,7 @@ pub async fn run(
             id: None,
             title,
             description: description.unwrap_or_default(),
-            created_at: Local::now().naive_local(),
+            created_at: Utc::now().naive_utc(),
         };
 
         save(&category, pool).await?;
@@ -45,7 +45,7 @@ pub fn prompt(description: Option<String>) -> anyhow::Result<Option<Category>> {
         id: None,
         title,
         description,
-        created_at: Local::now().naive_local(),
+        created_at: Utc::now().naive_utc(),
     };
 
     let confirmed = Confirm::new("Would you like to save this category?")

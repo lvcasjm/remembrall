@@ -1,6 +1,6 @@
 use std::str::FromStr;
 
-use chrono::Local;
+use chrono::{Local, NaiveDate};
 use remembrall::category::{self, Category};
 use remembrall::media::{self, Media};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
@@ -164,6 +164,33 @@ async fn lists_media_with_its_category() {
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].title, "Dune");
     assert_eq!(items[0].category_title, "Books");
+}
+
+#[tokio::test]
+async fn lists_media_oldest_first() {
+    let pool = test_pool().await;
+
+    let category_id = create_category(&pool, "Books").await;
+
+    let mut older = media_for(category_id);
+    older.title = "Older".to_string();
+    older.completed_at = NaiveDate::from_ymd_opt(2024, 1, 1)
+        .unwrap()
+        .and_hms_opt(0, 0, 0)
+        .unwrap();
+    media::create::save(&older, &pool).await.unwrap();
+
+    let mut newer = media_for(category_id);
+    newer.title = "Newer".to_string();
+    newer.completed_at = NaiveDate::from_ymd_opt(2024, 1, 2)
+        .unwrap()
+        .and_hms_opt(0, 0, 0)
+        .unwrap();
+    media::create::save(&newer, &pool).await.unwrap();
+
+    let items = media::list::list(&pool).await.unwrap();
+    assert_eq!(items[0].title, "Older");
+    assert_eq!(items[1].title, "Newer");
 }
 
 #[tokio::test]

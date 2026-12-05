@@ -19,7 +19,7 @@ pub async fn list(pool: &SqlitePool) -> anyhow::Result<Vec<MediaListItem>> {
                c.title AS category_title
         FROM media m
         JOIN category c ON c.id = m.category_id
-        ORDER BY m.completed_at DESC;
+        ORDER BY m.completed_at ASC, m.id ASC;
         ",
     )
     .map(|row: SqliteRow| MediaListItem {

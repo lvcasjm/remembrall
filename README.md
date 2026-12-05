@@ -41,6 +41,9 @@ remembrall media create
 remembrall media delete [--id <ID>] [--yes]
 ```
 
+`media create` assigns the entry to a category, and can create a new category
+inline. `media list` is ordered oldest first, with the most recent entry last.
+
 ### Categories
 
 ```sh
@@ -50,8 +53,15 @@ remembrall category update [--id <ID>] [--title <TITLE>] [--description <DESCRIP
 remembrall category delete [--id <ID>] [--yes]
 ```
 
-Any missing category details are prompted for, so the flag-based forms are
-optional. Deleting a category is blocked while media still references it.
+Any missing category details are prompted for:
+
+- `create` prompts for a title when `--title` is omitted; a missing
+  `--description` is stored as empty.
+- `update` runs interactively unless an id and at least one field are supplied.
+- `delete` selects interactively when `--id` is omitted, and always confirms
+  unless `--yes` is passed.
+
+Deleting a category is blocked while media still references it.
 
 On first run, categories for Movie, Game, Series and Book are seeded
 automatically.

@@ -7,4 +7,5 @@ pub struct Media {
     pub media_type: String,
     pub description: String,
     pub completed_at: NaiveDateTime,
+    pub category_id: i32,
 }

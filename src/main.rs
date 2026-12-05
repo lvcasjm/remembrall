@@ -117,7 +117,7 @@ async fn main() -> anyhow::Result<()> {
 }
 
 async fn create_media(pool: &SqlitePool) -> anyhow::Result<()> {
-    let media_fields = media::create::prompt()?;
+    let media_fields = media::create::prompt(pool).await?;
 
     match &media_fields {
         Some(fields) => {

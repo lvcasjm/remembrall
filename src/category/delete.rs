@@ -32,6 +32,23 @@ pub async fn run(id: Option<i32>, yes: bool, pool: &SqlitePool) -> anyhow::Resul
         return Ok(());
     };
 
+    let id = category
+        .id
+        .ok_or_else(|| anyhow::anyhow!("Category is missing an id"))?;
+
+    let media_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media WHERE category_id = ?;")
+        .bind(id)
+        .fetch_one(pool)
+        .await?;
+
+    if media_count > 0 {
+        println!(
+            "Cannot delete '{}': {media_count} media item(s) still use it. Reassign them first.",
+            category.title
+        );
+        return Ok(());
+    }
+
     if !yes
         && !Confirm::new(&format!("Delete category '{}'?", category.title))
             .with_default(false)
@@ -40,10 +57,6 @@ pub async fn run(id: Option<i32>, yes: bool, pool: &SqlitePool) -> anyhow::Resul
         println!("Delete cancelled.");
         return Ok(());
     }
-
-    let id = category
-        .id
-        .ok_or_else(|| anyhow::anyhow!("Category is missing an id"))?;
 
     let rows_affected = sqlx::query!(
         "

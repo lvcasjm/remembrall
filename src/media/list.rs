@@ -6,7 +6,6 @@ use sqlx::{Row, SqlitePool};
 pub struct MediaListItem {
     pub title: String,
     pub description: String,
-    pub media_type: String,
     pub completed_at: NaiveDateTime,
     pub category_title: String,
 }
@@ -16,7 +15,6 @@ pub async fn list(pool: &SqlitePool) -> anyhow::Result<Vec<MediaListItem>> {
         "
         SELECT m.title,
                m.description,
-               m.media_type,
                m.completed_at,
                c.title AS category_title
         FROM media m
@@ -26,7 +24,6 @@ pub async fn list(pool: &SqlitePool) -> anyhow::Result<Vec<MediaListItem>> {
     )
     .map(|row: SqliteRow| MediaListItem {
         title: row.get("title"),
-        media_type: row.get("media_type"),
         description: row.get("description"),
         completed_at: row.get::<NaiveDateTime, &str>("completed_at"),
         category_title: row.get("category_title"),
@@ -50,7 +47,6 @@ pub async fn show_table(pool: &SqlitePool) -> anyhow::Result<()> {
             Cell::new("Title").add_attribute(Attribute::Bold),
             Cell::new("Description").add_attribute(Attribute::Bold),
             Cell::new("Category").add_attribute(Attribute::Bold),
-            Cell::new("Type").add_attribute(Attribute::Bold),
             Cell::new("Completed").add_attribute(Attribute::Bold),
         ]);
 
@@ -59,7 +55,6 @@ pub async fn show_table(pool: &SqlitePool) -> anyhow::Result<()> {
             row.title,
             row.description,
             row.category_title,
-            row.media_type,
             row.completed_at.format("%d/%m/%Y").to_string(),
         ]);
     }

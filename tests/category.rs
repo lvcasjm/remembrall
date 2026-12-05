@@ -38,7 +38,6 @@ fn media_for(category_id: i32) -> Media {
     Media {
         id: None,
         title: "Dune".to_string(),
-        media_type: "Book".to_string(),
         description: "A desert planet".to_string(),
         completed_at: Local::now().naive_local(),
         category_id,

@@ -5,16 +5,20 @@ use sqlx::SqlitePool;
 use crate::category::{self, Category};
 use crate::media::Media;
 
+const CREATE_NEW_CATEGORY: &str = "+ Create a new category";
+
 pub async fn prompt(pool: &SqlitePool) -> anyhow::Result<Option<Media>> {
     println!(
         "Let's start by logging something you finished watching, reading, or playing recently."
     );
 
-    let media_types = vec!["Movie", "Game", "Series", "Book"];
+    let Some(category) = choose_category(pool).await? else {
+        return Ok(None);
+    };
 
-    let media_type = Select::new("What type of Media have you completed?", media_types)
-        .prompt()?
-        .to_string();
+    let category_id = category
+        .id
+        .ok_or_else(|| anyhow::anyhow!("Category is missing an id"))?;
 
     let title = Text::new("What is the title of the media you have finished?").prompt()?;
 
@@ -25,25 +29,15 @@ pub async fn prompt(pool: &SqlitePool) -> anyhow::Result<Option<Media>> {
 
     let as_date_time = NaiveDateTime::new(date, NaiveTime::default());
 
-    let Some(category) = choose_category(pool).await? else {
-        return Ok(None);
-    };
-
-    let category_id = category
-        .id
-        .ok_or_else(|| anyhow::anyhow!("Category is missing an id"))?;
-
     let media = Media {
         id: None,
         title,
-        media_type,
         description,
         completed_at: as_date_time,
         category_id,
     };
 
     println!("Title: {}", media.title);
-    println!("Type: {}", media.media_type);
     println!("Description: {}", media.description);
     println!("Completed Date: {}", media.completed_at);
     println!("Category: {}", category.title);
@@ -61,9 +55,15 @@ pub async fn prompt(pool: &SqlitePool) -> anyhow::Result<Option<Media>> {
 async fn choose_category(pool: &SqlitePool) -> anyhow::Result<Option<Category>> {
     let categories = category::list::list(pool).await?;
 
-    if categories.is_empty() {
-        println!("You'll need a category before recording media. Let's create one.");
+    let mut options: Vec<String> = categories
+        .iter()
+        .map(|category| category.title.clone())
+        .collect();
+    options.push(CREATE_NEW_CATEGORY.to_string());
 
+    let choice = Select::new("Which category does this belong to?", options).prompt()?;
+
+    if choice == CREATE_NEW_CATEGORY {
         let Some(category) = category::create::prompt(None)? else {
             return Ok(None);
         };
@@ -75,13 +75,6 @@ async fn choose_category(pool: &SqlitePool) -> anyhow::Result<Option<Category>> 
             .into_iter()
             .find(|saved| saved.title == category.title));
     }
-
-    let titles: Vec<String> = categories
-        .iter()
-        .map(|category| category.title.clone())
-        .collect();
-
-    let choice = Select::new("Which category does this belong to?", titles).prompt()?;
 
     Ok(categories
         .into_iter()
@@ -95,7 +88,6 @@ pub async fn save(media: &Media, pool: &SqlitePool) -> anyhow::Result<bool> {
         r#"
             INSERT INTO media (
                 title,
-                media_type,
                 description,
                 completed_at,
                 category_id
@@ -104,12 +96,10 @@ pub async fn save(media: &Media, pool: &SqlitePool) -> anyhow::Result<bool> {
                 ?,
                 ?,
                 ?,
-                ?,
                 ?
             );
         "#,
         media.title,
-        media.media_type,
         media.description,
         media.completed_at,
         media.category_id,

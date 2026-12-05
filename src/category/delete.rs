@@ -1,0 +1,65 @@
+use inquire::{Confirm, Select};
+use sqlx::SqlitePool;
+
+use super::list::list;
+
+pub async fn run(id: Option<i32>, yes: bool, pool: &SqlitePool) -> anyhow::Result<()> {
+    let categories = list(pool).await?;
+    if categories.is_empty() {
+        println!("No categories to delete.");
+        return Ok(());
+    }
+
+    let category = match id {
+        Some(id) => categories
+            .into_iter()
+            .find(|category| category.id == Some(id)),
+        None => {
+            let titles: Vec<String> = categories
+                .iter()
+                .map(|category| category.title.clone())
+                .collect();
+            let choice = Select::new("Which category do you want to delete?", titles).prompt()?;
+
+            categories
+                .into_iter()
+                .find(|category| category.title == choice)
+        }
+    };
+
+    let Some(category) = category else {
+        println!("No category found with id {id:?}.");
+        return Ok(());
+    };
+
+    if !yes
+        && !Confirm::new(&format!("Delete category '{}'?", category.title))
+            .with_default(false)
+            .prompt()?
+    {
+        println!("Delete cancelled.");
+        return Ok(());
+    }
+
+    let id = category
+        .id
+        .ok_or_else(|| anyhow::anyhow!("Category is missing an id"))?;
+
+    let rows_affected = sqlx::query!(
+        "
+        DELETE FROM category WHERE id = ?;
+        ",
+        id,
+    )
+    .execute(pool)
+    .await?
+    .rows_affected();
+
+    if rows_affected > 0 {
+        println!("Category deleted.");
+    } else {
+        println!("No category found with id {id}.");
+    }
+
+    Ok(())
+}

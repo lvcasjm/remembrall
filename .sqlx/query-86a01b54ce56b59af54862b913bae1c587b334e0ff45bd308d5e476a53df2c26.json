@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE category\n        SET title = COALESCE(?, title),\n            description = COALESCE(?, description)\n        WHERE id = ?;\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "86a01b54ce56b59af54862b913bae1c587b334e0ff45bd308d5e476a53df2c26"
+}

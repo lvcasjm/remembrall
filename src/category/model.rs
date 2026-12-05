@@ -1,6 +1,6 @@
 use chrono::NaiveDateTime;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Category {
     pub id: Option<i32>,
     pub title: String,

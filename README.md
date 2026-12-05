@@ -52,6 +52,9 @@ remembrall category delete [--id <ID>] [--yes]
 Any missing category details are prompted for, so the flag-based forms are
 optional. Deleting a category is blocked while media still references it.
 
+On first run, categories for Movie, Game, Series and Book are seeded
+automatically.
+
 ### Setup
 
 ```sh

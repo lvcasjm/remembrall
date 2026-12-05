@@ -60,6 +60,19 @@ async fn create_category(pool: &SqlitePool, title: &str) -> i32 {
 }
 
 #[tokio::test]
+async fn seeds_media_types_as_categories() {
+    let pool = test_pool().await;
+
+    let categories = category::list::list(&pool).await.unwrap();
+    let titles: Vec<&str> = categories
+        .iter()
+        .map(|category| category.title.as_str())
+        .collect();
+
+    assert_eq!(titles, vec!["Book", "Game", "Movie", "Series"]);
+}
+
+#[tokio::test]
 async fn creates_and_lists_categories() {
     let pool = test_pool().await;
 

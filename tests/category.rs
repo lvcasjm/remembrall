@@ -194,6 +194,36 @@ async fn lists_media_oldest_first() {
 }
 
 #[tokio::test]
+async fn deletes_media() {
+    let pool = test_pool().await;
+
+    let category_id = create_category(&pool, "Books").await;
+    media::create::save(&media_for(category_id), &pool)
+        .await
+        .unwrap();
+
+    let id = media::list::list(&pool).await.unwrap()[0].id;
+
+    media::delete::run(Some(id), true, &pool).await.unwrap();
+
+    assert!(media::list::list(&pool).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn deleting_missing_media_leaves_existing_media_alone() {
+    let pool = test_pool().await;
+
+    let category_id = create_category(&pool, "Books").await;
+    media::create::save(&media_for(category_id), &pool)
+        .await
+        .unwrap();
+
+    media::delete::run(Some(999), true, &pool).await.unwrap();
+
+    assert_eq!(media::list::list(&pool).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
 async fn refuses_to_delete_a_category_in_use() {
     let pool = test_pool().await;
 

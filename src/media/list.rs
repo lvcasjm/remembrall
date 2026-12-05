@@ -4,16 +4,31 @@ use sqlx::sqlite::SqliteRow;
 use sqlx::{Row, SqlitePool};
 
 pub struct MediaListItem {
+    pub id: i32,
     pub title: String,
     pub description: String,
     pub completed_at: NaiveDateTime,
     pub category_title: String,
 }
 
+impl std::fmt::Display for MediaListItem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "#{} {} — {} ({})",
+            self.id,
+            self.title,
+            self.category_title,
+            self.completed_at.format("%d/%m/%Y")
+        )
+    }
+}
+
 pub async fn list(pool: &SqlitePool) -> anyhow::Result<Vec<MediaListItem>> {
     let query = sqlx::query(
         "
-        SELECT m.title,
+        SELECT m.id,
+               m.title,
                m.description,
                m.completed_at,
                c.title AS category_title
@@ -23,6 +38,7 @@ pub async fn list(pool: &SqlitePool) -> anyhow::Result<Vec<MediaListItem>> {
         ",
     )
     .map(|row: SqliteRow| MediaListItem {
+        id: row.get("id"),
         title: row.get("title"),
         description: row.get("description"),
         completed_at: row.get::<NaiveDateTime, &str>("completed_at"),

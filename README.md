@@ -38,6 +38,7 @@ remembrall
 ```sh
 remembrall media list
 remembrall media create
+remembrall media delete [--id <ID>] [--yes]
 ```
 
 ### Categories

@@ -3,6 +3,7 @@ pub mod database;
 
 pub mod media {
     pub mod create;
+    pub mod delete;
     pub mod list;
     mod model;
     pub use self::model::*;

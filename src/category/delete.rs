@@ -28,7 +28,11 @@ pub async fn run(id: Option<i32>, yes: bool, pool: &SqlitePool) -> anyhow::Resul
     };
 
     let Some(category) = category else {
-        println!("No category found with id {id:?}.");
+        if let Some(id) = id {
+            println!("No category found with id {id}.");
+        } else {
+            println!("No category selected.");
+        }
         return Ok(());
     };
 

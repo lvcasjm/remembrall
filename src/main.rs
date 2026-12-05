@@ -33,6 +33,15 @@ enum MediaCommand {
     List,
     /// Record something you finished
     Create,
+    /// Delete recorded media
+    Delete {
+        /// Id of the media to delete
+        #[arg(long)]
+        id: Option<i32>,
+        /// Skip the confirmation prompt
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -96,6 +105,7 @@ async fn main() -> anyhow::Result<()> {
         Some(Command::Media { command }) => match command {
             MediaCommand::List => media::list::show_table(&pool).await?,
             MediaCommand::Create => create_media(&pool).await?,
+            MediaCommand::Delete { id, yes } => media::delete::run(id, yes, &pool).await?,
         },
         Some(Command::Category { command }) => match command {
             CategoryCommand::List => category::list::show_table(&pool).await?,
@@ -154,7 +164,7 @@ async fn interactive_menu(pool: &SqlitePool) -> anyhow::Result<()> {
 }
 
 async fn media_menu(pool: &SqlitePool) -> anyhow::Result<()> {
-    const AVAILABLE_ACTIONS: &[&str] = &["List", "Create"];
+    const AVAILABLE_ACTIONS: &[&str] = &["List", "Create", "Delete"];
 
     let action = Select::new("Media", AVAILABLE_ACTIONS.to_vec())
         .prompt()?
@@ -163,6 +173,7 @@ async fn media_menu(pool: &SqlitePool) -> anyhow::Result<()> {
     match action.as_str() {
         "List" => media::list::show_table(pool).await?,
         "Create" => create_media(pool).await?,
+        "Delete" => media::delete::run(None, false, pool).await?,
         _ => unreachable!("Invalid action selected"),
     }
 
@@ -211,6 +222,22 @@ mod tests {
             cli.command,
             Some(Command::Media {
                 command: MediaCommand::Create
+            })
+        ));
+    }
+
+    #[test]
+    fn parses_media_delete() {
+        let cli =
+            Cli::try_parse_from(["remembrall", "media", "delete", "--id", "7", "--yes"]).unwrap();
+
+        assert!(matches!(
+            cli.command,
+            Some(Command::Media {
+                command: MediaCommand::Delete {
+                    id: Some(7),
+                    yes: true,
+                }
             })
         ));
     }

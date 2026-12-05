@@ -17,7 +17,7 @@ ___
 
 ### Prereqs
 - Ensure rust installed including `cargo`
-- Create database file.
+- Have a SQLite database ready, or let Remembrall create one during setup.
 
 ### Building and Installing
 - `git clone {repo}` 
@@ -27,24 +27,38 @@ ___
 
 ## Usage
 
+Run without arguments for the interactive menu:
+
 ```sh
 remembrall
 ```
 
-### List
+### Media
+
 ```sh
-remembrall -l
+remembrall media list
+remembrall media create
 ```
 
-### Create
+### Categories
+
 ```sh
-remembrall -c
+remembrall category list
+remembrall category create [--title <TITLE>] [--description <DESCRIPTION>]
+remembrall category update [--id <ID>] [--title <TITLE>] [--description <DESCRIPTION>]
+remembrall category delete [--id <ID>] [--yes]
 ```
+
+Any missing category details are prompted for, so the flag-based forms are
+optional. Deleting a category is blocked while media still references it.
 
 ### Setup
+
 ```sh
-remembrall -s
+remembrall setup
 ```
+
+The database schema is migrated automatically when the application starts.
 
 ## Notes
 

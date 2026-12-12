@@ -51,3 +51,46 @@ pub async fn run(id: Option<i32>, yes: bool, pool: &SqlitePool) -> anyhow::Resul
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::media;
+    use crate::test_support::{create_category, make_media, test_pool};
+
+    #[tokio::test]
+    async fn deletes_media() {
+        let pool = test_pool().await;
+        let category_id = create_category(&pool, "Books").await;
+        media::create::save(&make_media(category_id), &pool)
+            .await
+            .unwrap();
+        let id = media::list::list(&pool).await.unwrap()[0].id;
+
+        super::run(Some(id), true, &pool).await.unwrap();
+
+        assert!(media::list::list(&pool).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn deletes_only_target_row() {
+        let pool = test_pool().await;
+        let category_id = create_category(&pool, "Books").await;
+
+        let mut a = make_media(category_id);
+        a.title = "A".to_string();
+        let mut b = make_media(category_id);
+        b.title = "B".to_string();
+        media::create::save(&a, &pool).await.unwrap();
+        media::create::save(&b, &pool).await.unwrap();
+
+        let items = media::list::list(&pool).await.unwrap();
+        let id_to_delete = items[0].id;
+        let remaining_title = items[1].title.clone();
+
+        super::run(Some(id_to_delete), true, &pool).await.unwrap();
+
+        let remaining = media::list::list(&pool).await.unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].title, remaining_title);
+    }
+}

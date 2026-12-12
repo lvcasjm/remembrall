@@ -86,3 +86,44 @@ pub async fn run(id: Option<i32>, yes: bool, pool: &SqlitePool) -> anyhow::Resul
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::category;
+    use crate::media;
+    use crate::test_support::{create_category, make_media, test_pool};
+
+    #[tokio::test]
+    async fn deletes_a_category() {
+        let pool = test_pool().await;
+        let id = create_category(&pool, "Books").await;
+
+        super::run(Some(id), true, &pool).await.unwrap();
+
+        assert!(category::list::list(&pool)
+            .await
+            .unwrap()
+            .iter()
+            .all(|c| c.id != Some(id)));
+    }
+
+    #[tokio::test]
+    async fn refuses_to_delete_category_in_use() {
+        let pool = test_pool().await;
+        let category_id = create_category(&pool, "Books").await;
+        media::create::save(&make_media(category_id), &pool)
+            .await
+            .unwrap();
+
+        let result = super::run(Some(category_id), true, &pool).await;
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("still use it"));
+
+        assert!(category::list::list(&pool)
+            .await
+            .unwrap()
+            .iter()
+            .any(|c| c.id == Some(category_id)));
+        assert_eq!(media::list::list(&pool).await.unwrap().len(), 1);
+    }
+}

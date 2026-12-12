@@ -113,3 +113,53 @@ async fn update(
         Err(err) => Err(err.into()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::category;
+    use crate::test_support::{create_category, test_pool};
+
+    #[tokio::test]
+    async fn updates_title_and_description() {
+        let pool = test_pool().await;
+        let id = create_category(&pool, "Books").await;
+
+        super::run(
+            Some(id),
+            Some("Reading".to_string()),
+            Some("Stuff I read".to_string()),
+            &pool,
+        )
+        .await
+        .unwrap();
+
+        let updated = category::list::list(&pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == Some(id))
+            .unwrap();
+        assert_eq!(updated.title, "Reading");
+        assert_eq!(updated.description, "Stuff I read");
+    }
+
+    #[tokio::test]
+    async fn update_missing_category_returns_error() {
+        let pool = test_pool().await;
+        let result = super::run(Some(999), Some("Reading".to_string()), None, &pool).await;
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("No category found"));
+    }
+
+    #[tokio::test]
+    async fn update_rejects_duplicate_title() {
+        let pool = test_pool().await;
+        let id = create_category(&pool, "Books").await;
+        create_category(&pool, "Movies").await;
+
+        let err = super::run(Some(id), Some("Movies".to_string()), None, &pool)
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("already exists"));
+    }
+}

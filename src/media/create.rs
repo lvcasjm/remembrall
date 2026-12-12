@@ -110,3 +110,36 @@ pub async fn save(media: &Media, pool: &SqlitePool) -> anyhow::Result<bool> {
 
     Ok(rows_affected > 0)
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::media;
+    use crate::test_support::{create_category, make_media, test_pool, timestamp};
+
+    #[tokio::test]
+    async fn save_inserts_media() {
+        let pool = test_pool().await;
+        let category_id = create_category(&pool, "Books").await;
+        let mut m = make_media(category_id);
+        m.title = "Dune".to_string();
+        m.description = "A desert planet".to_string();
+        m.completed_at = timestamp(2024, 5, 1);
+
+        assert!(super::save(&m, &pool).await.unwrap());
+
+        let items = media::list::list(&pool).await.unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].title, "Dune");
+        assert_eq!(items[0].description, "A desert planet");
+        assert_eq!(items[0].completed_at, timestamp(2024, 5, 1));
+        assert_eq!(items[0].category_title, "Books");
+    }
+
+    #[tokio::test]
+    async fn save_rejects_missing_category() {
+        let pool = test_pool().await;
+        let orphan = make_media(999);
+        assert!(super::save(&orphan, &pool).await.is_err());
+        assert!(media::list::list(&pool).await.unwrap().is_empty());
+    }
+}

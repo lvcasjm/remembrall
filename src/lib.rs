@@ -1,6 +1,9 @@
 pub mod config;
 pub mod database;
 
+#[cfg(test)]
+pub mod test_support;
+
 pub mod media {
     pub mod create;
     pub mod delete;

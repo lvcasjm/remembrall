@@ -57,3 +57,20 @@ pub async fn show_table(pool: &SqlitePool) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::test_support::test_pool;
+
+    #[tokio::test]
+    async fn lists_seeded_categories_in_order() {
+        let pool = test_pool().await;
+        let titles: Vec<String> = super::list(&pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|c| c.title)
+            .collect();
+        assert_eq!(titles, vec!["Book", "Game", "Movie", "Series"]);
+    }
+}

@@ -79,3 +79,36 @@ pub async fn save(category: &Category, pool: &SqlitePool) -> anyhow::Result<bool
         Err(err) => Err(err.into()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::category;
+    use crate::test_support::{make_category, test_pool};
+
+    #[tokio::test]
+    async fn save_inserts_category() {
+        let pool = test_pool().await;
+        let created = make_category("Books", "Things I have read");
+        assert!(super::save(&created, &pool).await.unwrap());
+
+        let books = category::list::list(&pool)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|c| c.title == "Books")
+            .unwrap();
+        assert_eq!(books.description, "Things I have read");
+    }
+
+    #[tokio::test]
+    async fn save_rejects_duplicate_title() {
+        let pool = test_pool().await;
+        super::save(&make_category("Books", ""), &pool)
+            .await
+            .unwrap();
+        let err = super::save(&make_category("Books", "Another"), &pool)
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("already exists"));
+    }
+}

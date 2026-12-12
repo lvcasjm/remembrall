@@ -81,3 +81,52 @@ pub async fn show_table(pool: &SqlitePool) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::media;
+    use crate::test_support::{create_category, make_media, test_pool, timestamp};
+
+    #[tokio::test]
+    async fn lists_media_oldest_first_with_category() {
+        let pool = test_pool().await;
+        let category_id = create_category(&pool, "Books").await;
+
+        let mut older = make_media(category_id);
+        older.title = "Older".to_string();
+        older.completed_at = timestamp(2024, 1, 1);
+        media::create::save(&older, &pool).await.unwrap();
+
+        let mut newer = make_media(category_id);
+        newer.title = "Newer".to_string();
+        newer.completed_at = timestamp(2024, 1, 2);
+        media::create::save(&newer, &pool).await.unwrap();
+
+        let items = super::list(&pool).await.unwrap();
+        assert_eq!(items[0].title, "Older");
+        assert_eq!(items[0].category_title, "Books");
+        assert_eq!(items[1].title, "Newer");
+    }
+
+    #[tokio::test]
+    async fn orders_by_id_when_completed_at_matches() {
+        let pool = test_pool().await;
+        let category_id = create_category(&pool, "Books").await;
+        let when = timestamp(2024, 1, 1);
+
+        let mut first = make_media(category_id);
+        first.title = "First".to_string();
+        first.completed_at = when;
+        media::create::save(&first, &pool).await.unwrap();
+
+        let mut second = make_media(category_id);
+        second.title = "Second".to_string();
+        second.completed_at = when;
+        media::create::save(&second, &pool).await.unwrap();
+
+        let items = super::list(&pool).await.unwrap();
+        assert_eq!(items[0].title, "First");
+        assert_eq!(items[1].title, "Second");
+        assert!(items[0].id < items[1].id);
+    }
+}

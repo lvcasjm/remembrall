@@ -74,6 +74,22 @@ remembrall setup
 
 The database schema is migrated automatically when the application starts.
 
+## Testing
+
+Run the test suite:
+
+```sh
+cargo test
+```
+
+Coverage isn't built into Cargo. You can use an external tool such as [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov):
+
+```sh
+rustup component add llvm-tools-preview
+cargo install cargo-llvm-cov
+cargo llvm-cov
+```
+
 ## Notes
 
 A git hook can be added to ensure .sqlx files are generated pre-commit so that builds don't need a database to validate sql
